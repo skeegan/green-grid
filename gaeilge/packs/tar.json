@@ -1,0 +1,52 @@
+{
+ "id": "tar",
+ "verb": "tar",
+ "meaning": "come",
+ "week": "2026-11-30",
+ "examples": [
+  {"ga": "Ar tháinig tú?", "en": "Did you come?"},
+  {"ga": "Tháinig mé.", "en": "I came."},
+  {"ga": "Níor tháinig mé.", "en": "I didn't come."},
+  {"ga": "Tar abhaile!", "en": "Come home! (bossy verb)"}
+ ],
+ "frames": [
+  {"id": "past", "label": "Tháinig…", "lead": "Tháinig", "leadEn": "came", "tiles": ["Tháinig"], "end": ".", "en": "{S} came {o}.", "hint": "Tháinig means came."},
+  {"id": "neg", "label": "Níor tháinig…", "lead": "Níor tháinig", "leadEn": "didn't come", "tiles": ["Níor", "tháinig"], "end": ".", "en": "{S} didn't come {o}.", "hint": "Níor tháinig means didn't come."},
+  {"id": "q", "label": "Ar tháinig…?", "lead": "Ar tháinig", "leadEn": "did … come?", "tiles": ["Ar", "tháinig"], "end": "?", "en": "Did {s} come {o}?", "hint": "Ar tháinig asks a question: did … come?"},
+  {"id": "cmd", "label": "Tar…!", "lead": "Tar", "leadEn": "come!", "tiles": ["Tar"], "end": "!", "en": "Come {o}!", "noSubject": true, "forms": ["plain"], "hint": "Tar on its own is the bossy verb: come!"}
+ ],
+ "subjects": [
+  {"id": "mé", "ga": "mé", "en": "I", "enMid": "I"},
+  {"id": "tú", "ga": "tú", "en": "You", "enMid": "you"},
+  {"id": "sé", "ga": "sé", "en": "He", "enMid": "he"},
+  {"id": "sí", "ga": "sí", "en": "She", "enMid": "she"},
+  {"id": "siad", "ga": "siad", "en": "They", "enMid": "they"},
+  {"id": "sibh", "ga": "sibh", "en": "You all", "enMid": "you all"},
+  {"id": "madra", "ga": "an madra", "en": "The dog", "enMid": "the dog", "as": "sé"},
+  {"id": "cat", "ga": "an cat", "en": "The cat", "enMid": "the cat", "as": "sé"},
+  {"id": "seán", "ga": "Seán", "en": "Seán", "enMid": "Seán", "as": "sé"},
+  {"id": "mamaí", "ga": "Mamaí", "en": "Mammy", "enMid": "Mammy", "as": "sí"},
+  {"id": "daideo", "ga": "Daideo", "en": "Grandad", "enMid": "Grandad", "as": "sé"}
+ ],
+ "nouns": [
+  {"en": "home", "plain": "abhaile"},
+  {"en": "in", "plain": "isteach"},
+  {"en": "to school", "plain": "ar scoil"},
+  {"en": "to the shop", "plain": "go dtí an siopa"},
+  {"en": "to the party", "plain": "go dtí an chóisir"},
+  {"en": "to the park", "plain": "go dtí an pháirc"},
+  {"en": "to the match", "plain": "go dtí an cluiche"},
+  {"en": "to the library", "plain": "go dtí an leabharlann"},
+  {"en": "to my house", "plain": "go dtí mo theach"},
+  {"en": "on the bus", "plain": "ar an mbus"},
+  {"en": "early", "plain": "go luath"},
+  {"en": "late", "plain": "go déanach"}
+ ],
+ "avoid": [
+  "Ar tháinig tú?",
+  "Tháinig mé.",
+  "Níor tháinig mé.",
+  "Tar abhaile!"
+ ],
+ "audio": {}
+}
