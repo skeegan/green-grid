@@ -72,7 +72,7 @@ h1{font-size:30px;font-weight:900;margin:0;letter-spacing:-.5px}
 .fb.no{color:var(--fg)}
 .fb b{color:var(--ok)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.pad[hidden],.bar[hidden],.card[hidden],#settings[hidden]{display:none!important}
+.pad[hidden],.bar[hidden],.card[hidden],#settings[hidden],.big[hidden],.copy[hidden]{display:none!important}
 .pad button{font:inherit;font-weight:900;font-size:30px;height:64px;border-radius:16px;border:0;background:var(--card);color:var(--fg);cursor:pointer;box-shadow:0 2px 0 var(--line)}
 .pad button:active{transform:translateY(2px);box-shadow:none}
 .pad .del{font-size:22px;color:var(--muted)}
@@ -131,6 +131,30 @@ h1{font-size:30px;font-weight:900;margin:0;letter-spacing:-.5px}
 .gfb{min-height:52px;font-size:17px;color:var(--muted)}
 .gfb.no{color:var(--fg);background:var(--no-bg);border-radius:14px;padding:12px}
 .gfb b{color:var(--ok)}.gfb.no b{color:var(--fg)}
+/* sums */
+.seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ladder{display:grid;gap:8px}
+.lv{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--g0);color:var(--muted)}
+.lv b{display:grid;place-items:center;width:34px;height:34px;border-radius:999px;background:var(--card);color:var(--muted);font-weight:900}
+.lv.cur{background:var(--acc-bg);color:var(--fg)}.lv.cur b{background:var(--acc);color:#fff}
+.lv.done{background:var(--g2);color:#fff}.lv.done b{background:#fff;color:var(--g2d)}
+.lv small{font-size:13px;display:block}
+.dots{display:flex;gap:5px}.dots i{width:10px;height:10px;border-radius:999px;background:var(--card);opacity:.6}.dots i.on{background:var(--acc);opacity:1}
+.sum{display:grid;justify-content:center;font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(40px,12vw,56px);line-height:1.05;padding:16px 0 8px}
+.sum .r{display:grid;grid-auto-flow:column;justify-content:end}
+.sum .d{width:1.1em;text-align:center;position:relative}
+.sum .op{width:.9em;text-align:center;color:var(--muted)}
+.sum .cr{font-size:.42em;color:var(--acc);height:1.1em;line-height:1.1em;margin-top:-.15em}
+.sum .cr .d{border:2px dashed transparent;border-radius:6px}
+.sum .cr .d.act{border-color:var(--acc)}
+.sum .cr .d.on{border-color:transparent}
+.sum .ln{border-top:5px solid var(--fg);margin:4px 0 6px}
+.sum .ans .d{border-bottom:4px solid var(--line);min-height:1.1em}
+.sum .ans .d.act{border-color:var(--acc);color:var(--acc)}
+.sum .ans .d.ok{border-color:var(--g2)}
+.sum .ans .d.no{border-color:var(--no);color:var(--no)}
+.sum .col-hi{background:var(--acc-bg);border-radius:8px}
+.copy{text-align:center;color:var(--muted);font-size:16px}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -141,7 +165,11 @@ h1{font-size:30px;font-weight:900;margin:0;letter-spacing:-.5px}
 <!-- HOME -->
 <section class="screen on" id="home">
   <div class="top"><h1>Green Grid</h1><span class="row"><span class="pill" id="streakPill">🔥 <b id="days">0</b> days</span><button class="pill" id="gear" aria-label="Settings" style="font:inherit;cursor:pointer">⚙</button></span></div>
-  <div class="seg" id="subj"><button data-s="maths">Maths</button><button data-s="ga">Gaeilge</button></div>
+  <div class="seg" id="subj"><button data-s="maths">Tables</button><button data-s="sums">Sums</button><button data-s="ga">Gaeilge</button></div>
+  <div class="stack" id="sumsHome" hidden>
+    <div class="card"><div class="label" style="margin-bottom:10px">Adding in columns</div><div class="ladder" id="ladder"></div></div>
+    <button class="big" id="goSums">Practise<small>write it in your copy, then check each column</small></button>
+  </div>
   <div class="stack" id="gaHome" hidden>
     <div class="card wk"><div><div class="label">This week</div><div class="v"><b id="gaVerb">…</b> <span id="gaMean"></span></div></div><button class="spk" id="gaVerbSay" aria-label="Listen" hidden>🔊</button></div>
     <div class="card">
@@ -187,6 +215,23 @@ h1{font-size:30px;font-weight:900;margin:0;letter-spacing:-.5px}
   </div>
   <div class="pad mc" id="choices" hidden></div>
   <button class="link" id="quit">Stop for now</button>
+</section>
+
+<!-- SUMS SESSION -->
+<section class="screen" id="sumsPlay">
+  <div class="top"><span class="pill" id="sumsLv">Level 1</span><span class="pill"><b id="sumsNum">1</b> / <span id="sumsTot">6</span></span></div>
+  <div class="prog"><div id="sumsProg" style="width:0%"></div></div>
+  <div class="sum" id="sumBox"></div>
+  <p class="copy" id="sumsCopy">Write this in your copy first.</p>
+  <div class="fb" id="sumsFb"></div>
+  <button class="big" id="sumsReady" style="justify-self:stretch">Ready — check it column by column</button>
+  <div class="pad" id="pad2" hidden>
+    <button>7</button><button>8</button><button>9</button>
+    <button>4</button><button>5</button><button>6</button>
+    <button>1</button><button>2</button><button>3</button>
+    <button class="del" data-k="del">⌫</button><button>0</button><button class="del" data-k="skip">?</button>
+  </div>
+  <button class="link" id="sumsQuit">Stop for now</button>
 </section>
 
 <!-- GAEILGE SESSION -->
@@ -310,8 +355,8 @@ function updateRace(){
 }
 function drawHome(){ advance(); drawGrid(); drawTables(); drawWorking(); drawSkins(); drawBadges(); updateRace();
   document.getElementById('days').textContent=S.days.length;
-  var ga=S.subject==='ga';
-  document.getElementById('mathsHome').hidden=ga; document.getElementById('gaHome').hidden=!ga;
+  var ga=S.subject==='ga', sm=S.subject==='sums';
+  document.getElementById('mathsHome').hidden=ga||sm; document.getElementById('gaHome').hidden=!ga; document.getElementById('sumsHome').hidden=!sm; if(sm) sumsDrawHome();
   document.querySelectorAll('#subj button').forEach(function(b){ b.classList.toggle('sel',b.dataset.s===(ga?'ga':'maths')); });
   if(ga) gaDrawHome();
  }
@@ -456,7 +501,7 @@ function finish(){
   var had12=S.had12; if(tensDone()&&!S.had12) S.had12=true;
   var moved=advance(); var got=checkBadges(); save();
   document.getElementById('doneTitle').textContent=right>=wrong*3?'Nice one!':'Good work.';
-  document.getElementById('sRight').textContent=right; document.getElementById('sNew').textContent=newCells.length; document.getElementById('sFast').textContent=fastCount;
+  document.getElementById('sFastL').textContent='fast ones'; document.getElementById('sRight').textContent=right; document.getElementById('sNew').textContent=newCells.length; document.getElementById('sFast').textContent=fastCount;
   var nl=document.getElementById('newList'); nl.innerHTML='';
   if(newCells.length){ newCells.forEach(function(c){ var s=document.createElement('span'); s.textContent=c[0]+' × '+c[1]+' = '+(c[0]*c[1])+(c[2]===2?'  — fast, now green':'  — now amber'); nl.appendChild(s); }); nl.hidden=false; }
   else { var s=document.createElement('span'); s.textContent=mode==='race'?'Keep racing to turn amber cells green.':'Come back tomorrow for the next new ones.'; nl.appendChild(s); }
@@ -468,7 +513,7 @@ function finish(){
 document.getElementById('goPractice').addEventListener('click',function(){start('practice')});
 document.getElementById('goRace').addEventListener('click',function(){start('race')});
 document.getElementById('quit').addEventListener('click',function(){ finish(); });
-document.getElementById('again').addEventListener('click',function(){ if(lastSubject==='ga') gaStart(); else start(mode); });
+document.getElementById('again').addEventListener('click',function(){ if(lastSubject==='ga') gaStart(); else if(lastSubject==='sums') sumsStart(); else start(mode); });
 document.getElementById('homeBtn').addEventListener('click',function(){ drawHome(); show('home'); });
 
 // ---------- Gaeilge: weekly packs, parallel sentences, four exercise types ----------
@@ -663,8 +708,83 @@ function gaFinish(){
   show('done');
 }
 $('goGa').addEventListener('click',gaStart);
-if(S.subject!=='ga') S.subject='maths';
+if(S.subject!=='ga'&&S.subject!=='sums') S.subject='maths';
 gaLoad();
+// ---------- Sums: column addition ----------
+var LV=[
+  {n:2,d:2,carry:false,t:'Two numbers, no carrying',sub:'e.g. 32 + 45'},
+  {n:2,d:2,carry:true, t:'Two numbers, carrying',   sub:'e.g. 47 + 38'},
+  {n:3,d:2,carry:true, t:'Three numbers',            sub:'e.g. 25 + 57 + 68'},
+  {n:2,d:3,carry:true, t:'Big numbers',              sub:'e.g. 347 + 285'},
+  {n:3,d:3,carry:true, t:'Three big numbers',        sub:'e.g. 348 + 275 + 169'}
+];
+function sumS(){ if(!S.sums) S.sums={lv:1,streak:0,total:0,carries:0}; return S.sums; }
+function sumsDrawHome(){ var st=sumS(), el=document.getElementById('ladder'); el.innerHTML='';
+  LV.forEach(function(l,i){ var n=i+1, d=document.createElement('div'); d.className='lv'+(n<st.lv?' done':n===st.lv?' cur':'');
+    var dots=''; if(n===st.lv){ dots='<span class="dots">'+[0,1,2,3].map(function(k){return '<i class="'+(k<st.streak?'on':'')+'"></i>'}).join('')+'</span>'; } else if(n<st.lv) dots='✓';
+    d.innerHTML='<b>'+n+'</b><div>'+l.t+'<small>'+l.sub+'</small></div><span>'+dots+'</span>'; el.appendChild(d); }); }
+function rnd(lo,hi){ return lo+Math.floor(Math.random()*(hi-lo+1)); }
+function makeSum(lv){ var L=LV[lv-1], lo=Math.pow(10,L.d-1), hi=Math.pow(10,L.d)-1;
+  for(var tries=0;tries<200;tries++){ var nums=[]; for(var i=0;i<L.n;i++) nums.push(rnd(lo,hi));
+    var carries=[], c=0, any=false; for(var p=0;p<L.d;p++){ var t=c; nums.forEach(function(x){ t+=Math.floor(x/Math.pow(10,p))%10; }); c=Math.floor(t/10); carries.push(c); if(c>0&&p<L.d-1) any=true; }
+    if(L.carry?any:!any) return nums; }
+  return nums; }
+var SM={}; // session
+function sumsStart(){ var st=sumS(); SM={i:0,n:6,right:0,ups:0,carries:0}; show('sumsPlay'); sumsNext(); }
+function sumsNext(){ var st=sumS(); if(SM.i>=SM.n) return sumsFinish();
+  SM.nums=makeSum(st.lv); SM.d=LV[st.lv-1].d; SM.total=SM.nums.reduce(function(a,b){return a+b},0);
+  SM.col=0; SM.stage='digit'; SM.typed=''; SM.carryIn=0; SM.wrong=false;
+  document.getElementById('sumsLv').textContent='Level '+st.lv; document.getElementById('sumsNum').textContent=SM.i+1; document.getElementById('sumsTot').textContent=SM.n;
+  document.getElementById('sumsProg').style.width=(SM.i/SM.n*100)+'%';
+  document.getElementById('sumsFb').textContent=''; document.getElementById('sumsFb').className='fb';
+  document.getElementById('sumsCopy').hidden=false; document.getElementById('sumsReady').hidden=false; document.getElementById('pad2').hidden=true;
+  sumsRender(false); }
+function sumsRender(active){ var box=document.getElementById('sumBox'), w=SM.d+1, html='';
+  var tot=String(SM.total), ansLen=Math.max(tot.length,SM.d);
+  SM.nums.forEach(function(x,ri){ var sx=String(x); html+='<div class="r">'; for(var i=0;i<w;i++){ var col=w-1-i; if(col===w-1){ html+='<div class="op">'+(ri===SM.nums.length-1?'+':'')+'</div>'; continue; } var ch=sx.length>col?sx[sx.length-1-col]:''; html+='<div class="d'+(active&&col===SM.col?' col-hi':'')+'">'+ch+'</div>'; } html+='</div>'; });
+  // carry row
+  html+='<div class="r cr">'; for(var i=0;i<w;i++){ var col=w-1-i; var v=SM.cr&&SM.cr[col]!==undefined?SM.cr[col]:''; var act=active&&SM.stage==='carry'&&col===SM.col+1; html+='<div class="d'+(act?' act':'')+(v!==''?' on':'')+'">'+(act?(SM.typed||''):v)+'</div>'; } html+='</div>';
+  html+='<div class="ln"></div><div class="r ans">'; for(var i=0;i<w;i++){ var col=w-1-i; if(col===w-1){ var top=SM.ans&&SM.ans.top!==undefined?SM.ans.top:''; var actT=active&&SM.stage==='digit'&&SM.col===SM.d-1; html+='<div class="d'+(top!==''?' ok':'')+'">'+top+'</div>'; continue; }
+    var v=SM.ans&&SM.ans[col]!==undefined?SM.ans[col]:''; var act=active&&SM.stage==='digit'&&col===SM.col; html+='<div class="d'+(act?' act':'')+(v!==''?' ok':'')+(SM.wrong&&act?' no':'')+'">'+(act?(SM.typed||''):v)+'</div>'; }
+  html+='</div>'; box.innerHTML=html; }
+function colSum(col){ var t=SM.carryIn; SM.nums.forEach(function(x){ t+=Math.floor(x/Math.pow(10,col))%10; }); return t; }
+function sumsInput(k){ if(SM.stage==='done') return;
+  if(k==='del'){ SM.typed=SM.typed.slice(0,-1); sumsRender(true); return; }
+  if(k==='skip'){ sumsShowStep(); return; }
+  SM.typed+=k; var last=SM.col===SM.d-1, t=colSum(SM.col);
+  if(SM.stage==='digit'){ var want=last?String(t):String(t%10); if(SM.typed.length<want.length){ sumsRender(true); return; }
+    if(SM.typed===want){ SM.ans=SM.ans||{}; if(last){ SM.ans[SM.col]=want[want.length-1]; if(want.length>1) SM.ans.top=want.slice(0,-1); } else SM.ans[SM.col]=want; SM.typed=''; SM.wrong=false;
+      if(last){ sumsDone(true); return; }
+      if(t>=10){ SM.stage='carry'; SM.cr=SM.cr||{}; sumsRender(true); sumsSay('Now the carry — small number above the next column.'); }
+      else { SM.carryIn=0; SM.col++; sumsRender(true); sumsSay('No carry. Next column.'); }
+    } else { SM.wrong=true; sumsRender(true); sumsShowStep(); SM.typed=''; }
+  } else { // carry
+    var c=Math.floor(t/10); if(SM.typed===String(c)){ SM.cr[SM.col+1]=String(c); SM.carryIn=c; SM.col++; SM.stage='digit'; SM.typed=''; SM.carries++; sumsRender(true); sumsSay('Carry '+c+'. Next column, and don’t forget to add it.'); }
+    else { SM.typed=''; sumsRender(true); var parts=sumsParts(SM.col); sumsSay(parts+' = '+t+'. Write '+(t%10)+', carry '+c+'.',true); }
+  } }
+function sumsParts(col){ var p=[]; if(SM.carryIn) p.push(SM.carryIn+' (carried)'); SM.nums.forEach(function(x){ p.push(String(Math.floor(x/Math.pow(10,col))%10)); }); return p.join(' + '); }
+function sumsShowStep(){ var t=colSum(SM.col), last=SM.col===SM.d-1; var msg=sumsParts(SM.col)+' = '+t+'. '; msg+= last? 'Write '+t+'.' : (t>=10? 'Write '+(t%10)+', carry '+Math.floor(t/10)+'.' : 'Write '+t+'. Nothing to carry.'); sumsSay(msg,true); SM.flag=true; }
+function sumsSay(m,bad){ var fb=document.getElementById('sumsFb'); fb.textContent=m; fb.className='fb'+(bad?' no':''); }
+function sumsDone(ok){ SM.stage='done'; var st=sumS(); st.total++; st.carries+=SM.carries; SM.carriesAll=(SM.carriesAll||0)+SM.carries;
+  if(!SM.flag){ SM.right++; st.streak++; if(st.streak>=4 && st.lv<LV.length){ st.lv++; st.streak=0; SM.ups++; sumsSay('Level up! '+LV[st.lv-1].t+' next.'); } else sumsSay(SM.total+'. Spot on.'); }
+  else { st.streak=0; sumsSay(SM.total+'. Got there — one more go at that kind.'); }
+  save(); sumsRender(false); document.getElementById('pad2').hidden=true;
+  var b=document.getElementById('sumsReady'); b.hidden=false; b.textContent='Next sum'; b.onclick=function(){ b.onclick=sumsReadyClick; b.textContent='Ready — check it column by column'; SM.i++; sumsNext(); }; }
+function sumsReadyClick(){ document.getElementById('sumsCopy').hidden=true; document.getElementById('sumsReady').hidden=true; document.getElementById('pad2').hidden=false; SM.flag=false; sumsRender(true); sumsSay('Start with the units column on the right.'); }
+function sumsFinish(){ var st=sumS(); S.sessions++; var today=new Date().toISOString().slice(0,10);
+  if(S.days[S.days.length-1]!==today){ var y=new Date(Date.now()-86400000).toISOString().slice(0,10); if(S.days[S.days.length-1]!==y) S.days=[]; S.days.push(today); }
+  var got=checkBadges(); save(); lastSubject='sums';
+  document.getElementById('doneTitle').textContent=SM.right>=4?'Nice one!':'Good work.';
+  document.getElementById('sRight').textContent=SM.right+' / '+SM.n; document.getElementById('sNew').textContent=SM.ups; document.getElementById('sFast').textContent=SM.carriesAll||0; document.getElementById('sFastL').textContent='carries';
+  var nl=document.getElementById('newList'); nl.innerHTML=''; var sp=document.createElement('span'); sp.textContent=SM.ups?'Moved up to level '+st.lv+': '+LV[st.lv-1].t+'.':'Level '+st.lv+' — '+(4-st.streak)+' more in a row to move up.'; nl.appendChild(sp);
+  var nb=document.getElementById('newBadges'); nb.hidden=!got.length; if(got.length) nb.innerHTML='<div class="label" style="margin-bottom:8px">New badge</div>'+got.map(function(g){return '<div style="font-size:18px">'+g[1]+' '+g[2]+'</div>'}).join('');
+  show('done'); }
+document.getElementById('goSums').addEventListener('click',sumsStart);
+document.getElementById('sumsReady').onclick=sumsReadyClick;
+document.getElementById('pad2').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; sumsInput(b.dataset.k||b.textContent.trim()); });
+document.getElementById('sumsQuit').addEventListener('click',function(){ sumsFinish(); });
+document.addEventListener('keydown',function(e){ if(!document.getElementById('sumsPlay').classList.contains('on')||document.getElementById('pad2').hidden) return; if(/^[0-9]$/.test(e.key)) sumsInput(e.key); else if(e.key==='Backspace') sumsInput('del'); });
+
 drawHome();
 })();
 </script>
