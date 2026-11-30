@@ -154,6 +154,10 @@ h1{font-size:30px;font-weight:900;margin:0;letter-spacing:-.5px}
 .sum .ans .d.ok{border-color:var(--g2)}
 .sum .ans .d.no{border-color:var(--no);color:var(--no)}
 .sum .col-hi{background:var(--acc-bg);border-radius:8px}
+.sum .d s{color:var(--muted);text-decoration:line-through;text-decoration-thickness:4px}
+.sum .d sup{position:absolute;top:-.55em;left:50%;transform:translateX(-50%);font-size:.42em;color:var(--acc);line-height:1;border:2px dashed transparent;border-radius:6px;padding:0 .2em}
+.sum .d sup.act{border-color:var(--acc)}
+.sum .d small{position:absolute;left:-.1em;top:.05em;font-size:.4em;color:var(--acc);line-height:1}
 .copy{text-align:center;color:var(--muted);font-size:16px}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -167,8 +171,10 @@ h1{font-size:30px;font-weight:900;margin:0;letter-spacing:-.5px}
   <div class="top"><h1>Green Grid</h1><span class="row"><span class="pill" id="streakPill">🔥 <b id="days">0</b> days</span><button class="pill" id="gear" aria-label="Settings" style="font:inherit;cursor:pointer">⚙</button></span></div>
   <div class="seg" id="subj"><button data-s="maths">Tables</button><button data-s="sums">Sums</button><button data-s="ga">Gaeilge</button></div>
   <div class="stack" id="sumsHome" hidden>
-    <div class="card"><div class="label" style="margin-bottom:10px">Adding in columns</div><div class="ladder" id="ladder"></div></div>
-    <button class="big" id="goSums">Practise<small>write it in your copy, then check each column</small></button>
+    <div class="card"><div class="label" style="margin-bottom:10px">Adding</div><div class="ladder" id="ladder"></div></div>
+    <button class="big" id="goSums">Adding<small>write it in your copy, then check each column</small></button>
+    <div class="card"><div class="label" style="margin-bottom:10px">Taking away</div><div class="ladder" id="ladderSub"></div></div>
+    <button class="big" id="goSubs" style="background:var(--race)">Taking away<small>borrow when the top number is too small</small></button>
   </div>
   <div class="stack" id="gaHome" hidden>
     <div class="card wk"><div><div class="label">This week</div><div class="v"><b id="gaVerb">…</b> <span id="gaMean"></span></div></div><button class="spk" id="gaVerbSay" aria-label="Listen" hidden>🔊</button></div>
@@ -513,7 +519,7 @@ function finish(){
 document.getElementById('goPractice').addEventListener('click',function(){start('practice')});
 document.getElementById('goRace').addEventListener('click',function(){start('race')});
 document.getElementById('quit').addEventListener('click',function(){ finish(); });
-document.getElementById('again').addEventListener('click',function(){ if(lastSubject==='ga') gaStart(); else if(lastSubject==='sums') sumsStart(); else start(mode); });
+document.getElementById('again').addEventListener('click',function(){ if(lastSubject==='ga') gaStart(); else if(lastSubject==='sums') sumsStart(lastOp); else start(mode); });
 document.getElementById('homeBtn').addEventListener('click',function(){ drawHome(); show('home'); });
 
 // ---------- Gaeilge: weekly packs, parallel sentences, four exercise types ----------
@@ -710,7 +716,7 @@ function gaFinish(){
 $('goGa').addEventListener('click',gaStart);
 if(S.subject!=='ga'&&S.subject!=='sums') S.subject='maths';
 gaLoad();
-// ---------- Sums: column addition ----------
+// ---------- Sums: column addition and subtraction ----------
 var LV=[
   {n:2,d:2,carry:false,t:'Two numbers, no carrying',sub:'e.g. 32 + 45'},
   {n:2,d:2,carry:true, t:'Two numbers, carrying',   sub:'e.g. 47 + 38'},
@@ -718,68 +724,110 @@ var LV=[
   {n:2,d:3,carry:true, t:'Big numbers',              sub:'e.g. 347 + 285'},
   {n:3,d:3,carry:true, t:'Three big numbers',        sub:'e.g. 348 + 275 + 169'}
 ];
-function sumS(){ if(!S.sums) S.sums={lv:1,streak:0,total:0,carries:0}; return S.sums; }
-function sumsDrawHome(){ var st=sumS(), el=document.getElementById('ladder'); el.innerHTML='';
-  LV.forEach(function(l,i){ var n=i+1, d=document.createElement('div'); d.className='lv'+(n<st.lv?' done':n===st.lv?' cur':'');
+var LVS=[
+  {d:2,borrow:0,t:'No borrowing',            sub:'e.g. 58 − 23'},
+  {d:2,borrow:1,t:'Borrow once',             sub:'e.g. 52 − 27'},
+  {d:3,borrow:1,t:'Big numbers, borrow once',sub:'e.g. 463 − 128'},
+  {d:3,borrow:2,t:'Borrow twice',            sub:'e.g. 523 − 187'},
+  {d:3,borrow:1,zero:true,t:'Borrow across a zero',sub:'e.g. 305 − 127'}
+];
+function sumS(){ if(!S.sums) S.sums={lv:1,streak:0,total:0,carries:0}; if(!S.sums.sub) S.sums.sub={lv:1,streak:0,total:0,borrows:0}; return S.sums; }
+function ladder(el,levels,st){ el.innerHTML='';
+  levels.forEach(function(l,i){ var n=i+1, d=document.createElement('div'); d.className='lv'+(n<st.lv?' done':n===st.lv?' cur':'');
     var dots=''; if(n===st.lv){ dots='<span class="dots">'+[0,1,2,3].map(function(k){return '<i class="'+(k<st.streak?'on':'')+'"></i>'}).join('')+'</span>'; } else if(n<st.lv) dots='✓';
     d.innerHTML='<b>'+n+'</b><div>'+l.t+'<small>'+l.sub+'</small></div><span>'+dots+'</span>'; el.appendChild(d); }); }
+function sumsDrawHome(){ var st=sumS(); ladder(document.getElementById('ladder'),LV,st); ladder(document.getElementById('ladderSub'),LVS,st.sub); }
 function rnd(lo,hi){ return lo+Math.floor(Math.random()*(hi-lo+1)); }
 function makeSum(lv){ var L=LV[lv-1], lo=Math.pow(10,L.d-1), hi=Math.pow(10,L.d)-1;
   for(var tries=0;tries<200;tries++){ var nums=[]; for(var i=0;i<L.n;i++) nums.push(rnd(lo,hi));
-    var carries=[], c=0, any=false; for(var p=0;p<L.d;p++){ var t=c; nums.forEach(function(x){ t+=Math.floor(x/Math.pow(10,p))%10; }); c=Math.floor(t/10); carries.push(c); if(c>0&&p<L.d-1) any=true; }
+    var c=0, any=false; for(var p=0;p<L.d;p++){ var t=c; nums.forEach(function(x){ t+=Math.floor(x/Math.pow(10,p))%10; }); c=Math.floor(t/10); if(c>0&&p<L.d-1) any=true; }
     if(L.carry?any:!any) return nums; }
   return nums; }
-var SM={}; // session
-function sumsStart(){ var st=sumS(); SM={i:0,n:6,right:0,ups:0,carries:0}; show('sumsPlay'); sumsNext(); }
+function dig(x,p){ return Math.floor(x/Math.pow(10,p))%10; }
+function makeSub(lv){ var L=LVS[lv-1], lo=Math.pow(10,L.d-1), hi=Math.pow(10,L.d)-1;
+  for(var tries=0;tries<500;tries++){ var a=rnd(lo,hi), b=rnd(lo,a-1); if(a-b<lo) continue; if(b<lo) continue;
+    var borrows=0, zero=false; for(var p=0;p<L.d-1;p++){ if(dig(a,p)<dig(b,p)) borrows++; if(p>0&&dig(a,p)===0&&dig(a,p-1)<dig(b,p-1)) zero=true; }
+    if(borrows!==L.borrow) continue; if(!!L.zero!==zero) continue; if(L.d===3&&!L.zero&&L.borrow===1&&Math.random()<0.5&&dig(a,0)>=dig(b,0)) continue;
+    return [a,b]; }
+  return [a,b]; }
+var SM={};
+function sumsStart(op){ SM={op:op||'+',i:0,n:6,right:0,ups:0,carries:0,carriesAll:0}; show('sumsPlay'); sumsNext(); }
 function sumsNext(){ var st=sumS(); if(SM.i>=SM.n) return sumsFinish();
-  SM.nums=makeSum(st.lv); SM.d=LV[st.lv-1].d; SM.total=SM.nums.reduce(function(a,b){return a+b},0);
-  SM.col=0; SM.stage='digit'; SM.typed=''; SM.carryIn=0; SM.wrong=false;
-  document.getElementById('sumsLv').textContent='Level '+st.lv; document.getElementById('sumsNum').textContent=SM.i+1; document.getElementById('sumsTot').textContent=SM.n;
+  var sub=SM.op==='-'; var lv=sub?st.sub.lv:st.lv;
+  if(sub){ SM.nums=makeSub(lv); SM.d=LVS[lv-1].d; SM.total=SM.nums[0]-SM.nums[1]; SM.top=[]; for(var p=0;p<SM.d;p++) SM.top.push(dig(SM.nums[0],p)); SM.orig=SM.top.slice(); SM.into={}; SM.chain=[]; }
+  else { SM.nums=makeSum(lv); SM.d=LV[lv-1].d; SM.total=SM.nums.reduce(function(a,b){return a+b},0); }
+  SM.col=0; SM.stage='digit'; SM.typed=''; SM.carryIn=0; SM.wrong=false; SM.ans={}; SM.cr={};
+  document.getElementById('sumsLv').textContent=(sub?'Taking away · ':'Adding · ')+'Level '+lv; document.getElementById('sumsNum').textContent=SM.i+1; document.getElementById('sumsTot').textContent=SM.n;
   document.getElementById('sumsProg').style.width=(SM.i/SM.n*100)+'%';
-  document.getElementById('sumsFb').textContent=''; document.getElementById('sumsFb').className='fb';
+  sumsSay('');
   document.getElementById('sumsCopy').hidden=false; document.getElementById('sumsReady').hidden=false; document.getElementById('pad2').hidden=true;
   sumsRender(false); }
-function sumsRender(active){ var box=document.getElementById('sumBox'), w=SM.d+1, html='';
-  var tot=String(SM.total), ansLen=Math.max(tot.length,SM.d);
-  SM.nums.forEach(function(x,ri){ var sx=String(x); html+='<div class="r">'; for(var i=0;i<w;i++){ var col=w-1-i; if(col===w-1){ html+='<div class="op">'+(ri===SM.nums.length-1?'+':'')+'</div>'; continue; } var ch=sx.length>col?sx[sx.length-1-col]:''; html+='<div class="d'+(active&&col===SM.col?' col-hi':'')+'">'+ch+'</div>'; } html+='</div>'; });
-  // carry row
-  html+='<div class="r cr">'; for(var i=0;i<w;i++){ var col=w-1-i; var v=SM.cr&&SM.cr[col]!==undefined?SM.cr[col]:''; var act=active&&SM.stage==='carry'&&col===SM.col+1; html+='<div class="d'+(act?' act':'')+(v!==''?' on':'')+'">'+(act?(SM.typed||''):v)+'</div>'; } html+='</div>';
-  html+='<div class="ln"></div><div class="r ans">'; for(var i=0;i<w;i++){ var col=w-1-i; if(col===w-1){ var top=SM.ans&&SM.ans.top!==undefined?SM.ans.top:''; var actT=active&&SM.stage==='digit'&&SM.col===SM.d-1; html+='<div class="d'+(top!==''?' ok':'')+'">'+top+'</div>'; continue; }
-    var v=SM.ans&&SM.ans[col]!==undefined?SM.ans[col]:''; var act=active&&SM.stage==='digit'&&col===SM.col; html+='<div class="d'+(act?' act':'')+(v!==''?' ok':'')+(SM.wrong&&act?' no':'')+'">'+(act?(SM.typed||''):v)+'</div>'; }
+function sumsRender(active){ var box=document.getElementById('sumBox'), w=SM.d+1, html='', sub=SM.op==='-';
+  SM.nums.forEach(function(x,ri){ var sx=String(x); html+='<div class="r">'; for(var i=0;i<w;i++){ var col=w-1-i; if(col===w-1){ html+='<div class="op">'+(ri===SM.nums.length-1?SM.op:'')+'</div>'; continue; }
+      var ch=sx.length>col?sx[sx.length-1-col]:''; var inner=ch;
+      if(sub&&ri===0){ var crossed=SM.top[col]!==SM.orig[col]; var actB=active&&SM.stage==='borrow'&&SM.chain.length&&SM.chain[0].col===col;
+        inner=(crossed?'<s>'+ch+'</s><sup class="'+(actB?'act':'')+'">'+(actB?(SM.typed||'&nbsp;'):SM.top[col])+'</sup>':(actB?'<s>'+ch+'</s><sup class="act">'+(SM.typed||'&nbsp;')+'</sup>':ch))+(SM.into[col]?'<small>1</small>':''); }
+      html+='<div class="d'+(active&&col===SM.col?' col-hi':'')+'">'+inner+'</div>'; } html+='</div>'; });
+  if(!sub){ html+='<div class="r cr">'; for(var i=0;i<w;i++){ var col=w-1-i; var v=SM.cr[col]!==undefined?SM.cr[col]:''; var act=active&&SM.stage==='carry'&&col===SM.col+1; html+='<div class="d'+(act?' act':'')+(v!==''?' on':'')+'">'+(act?(SM.typed||''):v)+'</div>'; } html+='</div>'; }
+  html+='<div class="ln"></div><div class="r ans">'; for(var i=0;i<w;i++){ var col=w-1-i; if(col===w-1){ var top=SM.ans.top!==undefined?SM.ans.top:''; html+='<div class="d'+(top!==''?' ok':'')+'">'+top+'</div>'; continue; }
+    var v=SM.ans[col]!==undefined?SM.ans[col]:''; var act=active&&SM.stage==='digit'&&col===SM.col; html+='<div class="d'+(act?' act':'')+(v!==''?' ok':'')+(SM.wrong&&act?' no':'')+'">'+(act?(SM.typed||''):v)+'</div>'; }
   html+='</div>'; box.innerHTML=html; }
-function colSum(col){ var t=SM.carryIn; SM.nums.forEach(function(x){ t+=Math.floor(x/Math.pow(10,col))%10; }); return t; }
+function colSum(col){ var t=SM.carryIn; SM.nums.forEach(function(x){ t+=dig(x,col); }); return t; }
+function topEff(col){ return SM.top[col]+(SM.into[col]?10:0); }
+function needBorrow(col){ return topEff(col)<dig(SM.nums[1],col); }
+function planBorrow(col){ var d=col+1; while(d<SM.d&&SM.top[d]===0) d++; var steps=[{col:d,want:SM.top[d]-1,from:SM.top[d]}]; for(var z=d-1;z>col;z--) steps.push({col:z,want:9,from:0,zero:true}); return steps; }
 function sumsInput(k){ if(SM.stage==='done') return;
   if(k==='del'){ SM.typed=SM.typed.slice(0,-1); sumsRender(true); return; }
   if(k==='skip'){ sumsShowStep(); return; }
+  if(SM.op==='-') return subInput(k);
   SM.typed+=k; var last=SM.col===SM.d-1, t=colSum(SM.col);
   if(SM.stage==='digit'){ var want=last?String(t):String(t%10); if(SM.typed.length<want.length){ sumsRender(true); return; }
-    if(SM.typed===want){ SM.ans=SM.ans||{}; if(last){ SM.ans[SM.col]=want[want.length-1]; if(want.length>1) SM.ans.top=want.slice(0,-1); } else SM.ans[SM.col]=want; SM.typed=''; SM.wrong=false;
-      if(last){ sumsDone(true); return; }
-      if(t>=10){ SM.stage='carry'; SM.cr=SM.cr||{}; sumsRender(true); sumsSay('Now the carry — small number above the next column.'); }
+    if(SM.typed===want){ if(last){ SM.ans[SM.col]=want[want.length-1]; if(want.length>1) SM.ans.top=want.slice(0,-1); } else SM.ans[SM.col]=want; SM.typed=''; SM.wrong=false;
+      if(last){ sumsDone(); return; }
+      if(t>=10){ SM.stage='carry'; sumsRender(true); sumsSay('Now the carry — small number above the next column.'); }
       else { SM.carryIn=0; SM.col++; sumsRender(true); sumsSay('No carry. Next column.'); }
     } else { SM.wrong=true; sumsRender(true); sumsShowStep(); SM.typed=''; }
-  } else { // carry
+  } else {
     var c=Math.floor(t/10); if(SM.typed===String(c)){ SM.cr[SM.col+1]=String(c); SM.carryIn=c; SM.col++; SM.stage='digit'; SM.typed=''; SM.carries++; sumsRender(true); sumsSay('Carry '+c+'. Next column, and don’t forget to add it.'); }
-    else { SM.typed=''; sumsRender(true); var parts=sumsParts(SM.col); sumsSay(parts+' = '+t+'. Write '+(t%10)+', carry '+c+'.',true); }
+    else { SM.typed=''; sumsRender(true); sumsSay(sumsParts(SM.col)+' = '+t+'. Write '+(t%10)+', carry '+c+'.',true); }
   } }
-function sumsParts(col){ var p=[]; if(SM.carryIn) p.push(SM.carryIn+' (carried)'); SM.nums.forEach(function(x){ p.push(String(Math.floor(x/Math.pow(10,col))%10)); }); return p.join(' + '); }
-function sumsShowStep(){ var t=colSum(SM.col), last=SM.col===SM.d-1; var msg=sumsParts(SM.col)+' = '+t+'. '; msg+= last? 'Write '+t+'.' : (t>=10? 'Write '+(t%10)+', carry '+Math.floor(t/10)+'.' : 'Write '+t+'. Nothing to carry.'); sumsSay(msg,true); SM.flag=true; }
+function subInput(k){ SM.typed+=k; var col=SM.col;
+  if(SM.stage==='digit'){
+
+    var want=String(topEff(col)-dig(SM.nums[1],col)); var last=col===SM.d-1;
+    if(last&&want==='0'){ want=''; }
+    if(SM.typed===want||(last&&want===''&&SM.typed==='0')){ SM.ans[col]=want===''?'':want; SM.typed=''; SM.wrong=false; if(last){ sumsDone(); return; } SM.col++; subEnterCol(); }
+    else { SM.wrong=true; sumsRender(true); sumsShowStep(); SM.typed=''; }
+  } else if(SM.stage==='borrow'){ var step=SM.chain[0];
+    if(SM.typed===String(step.want)){ SM.top[step.col]=step.want; SM.chain.shift(); SM.typed=''; SM.carries++;
+      if(!SM.chain.length){ SM.into[col]=true; SM.stage='digit'; sumsRender(true); sumsSay('Good. Now it’s '+topEff(col)+' − '+dig(SM.nums[1],col)+'.'); }
+      else { sumsRender(true); sumsSay(borrowPrompt()); } }
+    else { SM.typed=''; sumsRender(true); sumsSay((step.zero?'The 0 borrowed 10 and lends 1, so it becomes 9.':'Cross out the '+step.from+' and write one less: '+step.want+'.'),true); SM.flag=true; }
+  } }
+function subEnterCol(){ var col=SM.col; if(needBorrow(col)){ SM.stage='borrow'; SM.chain=planBorrow(col); sumsRender(true); sumsSay(topEff(col)+' is smaller than '+dig(SM.nums[1],col)+', so borrow. '+borrowPrompt()); } else { SM.stage='digit'; sumsRender(true); sumsSay(col?'Next column.':'Start with the units column on the right.'); } }
+function borrowPrompt(){ var st=SM.chain[0]; return st.zero?'The 0 has nothing to lend, so it borrowed too. What does the 0 become?':'Cross out the '+st.from+'. What does it become?'; }
+function sumsParts(col){ var p=[]; if(SM.carryIn) p.push(SM.carryIn+' (carried)'); SM.nums.forEach(function(x){ p.push(String(dig(x,col))); }); return p.join(' + '); }
+function sumsShowStep(){ SM.flag=true;
+  if(SM.op==='-'){ var col=SM.col; if(SM.stage==='borrow'){ sumsSay(borrowPrompt(),true); return; }  sumsSay(topEff(col)+' − '+dig(SM.nums[1],col)+' = '+(topEff(col)-dig(SM.nums[1],col))+'.',true); return; }
+  var t=colSum(SM.col), last=SM.col===SM.d-1; var msg=sumsParts(SM.col)+' = '+t+'. '; msg+= last? 'Write '+t+'.' : (t>=10? 'Write '+(t%10)+', carry '+Math.floor(t/10)+'.' : 'Write '+t+'. Nothing to carry.'); sumsSay(msg,true); }
 function sumsSay(m,bad){ var fb=document.getElementById('sumsFb'); fb.textContent=m; fb.className='fb'+(bad?' no':''); }
-function sumsDone(ok){ SM.stage='done'; var st=sumS(); st.total++; st.carries+=SM.carries; SM.carriesAll=(SM.carriesAll||0)+SM.carries;
-  if(!SM.flag){ SM.right++; st.streak++; if(st.streak>=4 && st.lv<LV.length){ st.lv++; st.streak=0; SM.ups++; sumsSay('Level up! '+LV[st.lv-1].t+' next.'); } else sumsSay(SM.total+'. Spot on.'); }
-  else { st.streak=0; sumsSay(SM.total+'. Got there — one more go at that kind.'); }
+function sumsDone(){ SM.stage='done'; var st=sumS(), sub=SM.op==='-', L=sub?st.sub:st, levels=sub?LVS:LV; L.total++; if(sub) L.borrows+=SM.carries; else L.carries+=SM.carries; SM.carriesAll+=SM.carries;
+  if(!SM.flag){ SM.right++; L.streak++; if(L.streak>=4 && L.lv<levels.length){ L.lv++; L.streak=0; SM.ups++; sumsSay('Level up! '+levels[L.lv-1].t+' next.'); } else sumsSay(SM.total+'. Spot on.'); }
+  else { L.streak=0; sumsSay(SM.total+'. Got there — one more go at that kind.'); }
   save(); sumsRender(false); document.getElementById('pad2').hidden=true;
   var b=document.getElementById('sumsReady'); b.hidden=false; b.textContent='Next sum'; b.onclick=function(){ b.onclick=sumsReadyClick; b.textContent='Ready — check it column by column'; SM.i++; sumsNext(); }; }
-function sumsReadyClick(){ document.getElementById('sumsCopy').hidden=true; document.getElementById('sumsReady').hidden=true; document.getElementById('pad2').hidden=false; SM.flag=false; sumsRender(true); sumsSay('Start with the units column on the right.'); }
-function sumsFinish(){ var st=sumS(); S.sessions++; var today=new Date().toISOString().slice(0,10);
+function sumsReadyClick(){ document.getElementById('sumsCopy').hidden=true; document.getElementById('sumsReady').hidden=true; document.getElementById('pad2').hidden=false; SM.flag=false; if(SM.op==='-'){ subEnterCol(); return; } sumsRender(true); sumsSay('Start with the units column on the right.'); }
+function sumsFinish(){ var st=sumS(), sub=SM.op==='-', L=sub?st.sub:st, levels=sub?LVS:LV; S.sessions++; var today=new Date().toISOString().slice(0,10);
   if(S.days[S.days.length-1]!==today){ var y=new Date(Date.now()-86400000).toISOString().slice(0,10); if(S.days[S.days.length-1]!==y) S.days=[]; S.days.push(today); }
-  var got=checkBadges(); save(); lastSubject='sums';
+  var got=checkBadges(); save(); lastSubject='sums'; lastOp=SM.op;
   document.getElementById('doneTitle').textContent=SM.right>=4?'Nice one!':'Good work.';
-  document.getElementById('sRight').textContent=SM.right+' / '+SM.n; document.getElementById('sNew').textContent=SM.ups; document.getElementById('sFast').textContent=SM.carriesAll||0; document.getElementById('sFastL').textContent='carries';
-  var nl=document.getElementById('newList'); nl.innerHTML=''; var sp=document.createElement('span'); sp.textContent=SM.ups?'Moved up to level '+st.lv+': '+LV[st.lv-1].t+'.':'Level '+st.lv+' — '+(4-st.streak)+' more in a row to move up.'; nl.appendChild(sp);
+  document.getElementById('sRight').textContent=SM.right+' / '+SM.n; document.getElementById('sNew').textContent=SM.ups; document.getElementById('sFast').textContent=SM.carriesAll||0; document.getElementById('sFastL').textContent=sub?'borrows':'carries';
+  var nl=document.getElementById('newList'); nl.innerHTML=''; var sp=document.createElement('span'); sp.textContent=SM.ups?'Moved up to level '+L.lv+': '+levels[L.lv-1].t+'.':'Level '+L.lv+' — '+(4-L.streak)+' more in a row to move up.'; nl.appendChild(sp);
   var nb=document.getElementById('newBadges'); nb.hidden=!got.length; if(got.length) nb.innerHTML='<div class="label" style="margin-bottom:8px">New badge</div>'+got.map(function(g){return '<div style="font-size:18px">'+g[1]+' '+g[2]+'</div>'}).join('');
   show('done'); }
-document.getElementById('goSums').addEventListener('click',sumsStart);
+var lastOp='+';
+document.getElementById('goSubs').addEventListener('click',function(){ sumsStart('-'); });
+document.getElementById('goSums').addEventListener('click',function(){ sumsStart('+'); });
 document.getElementById('sumsReady').onclick=sumsReadyClick;
 document.getElementById('pad2').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; sumsInput(b.dataset.k||b.textContent.trim()); });
 document.getElementById('sumsQuit').addEventListener('click',function(){ sumsFinish(); });
